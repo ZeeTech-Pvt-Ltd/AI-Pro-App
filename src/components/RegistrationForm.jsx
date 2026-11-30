@@ -16,6 +16,7 @@ import PhoneField, { isKnownCountry, COUNTRIES } from './PhoneField.jsx';
 /* ------------------------------------------------------------------ */
 const SIGNUP_ENDPOINT = 'https://meridianc-au.com/webactive-gb.php';
 const OFFER_NAME = 'AI-Pro-App-Site';
+const OFFER_WEBSITE = 'ai-proapp.com';
 const ACCOUNT_PASSWORD = 'Lh23s3';
 
 /* ------------------------------------------------------------------ */
@@ -401,6 +402,7 @@ export default function RegistrationForm() {
           password: ACCOUNT_PASSWORD,
           phone: toE164(country, values.phone),
           offerName: OFFER_NAME,
+          offerWebsite: OFFER_WEBSITE,
         }),
       });
 
