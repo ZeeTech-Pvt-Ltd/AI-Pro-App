@@ -19,6 +19,10 @@ export const LEGAL_DOCS = {
         body: 'We use your details to set up your account, keep you informed about platform updates and respond to support enquiries. We do not sell your personal information to third parties.',
       },
       {
+        heading: 'Analytics',
+        body: 'We use Google Analytics and Microsoft Clarity to understand how visitors use the site. Microsoft Clarity records session replays and heatmaps of interactions, along with device and browser information, and may receive your IP address. Google Analytics records pages viewed, referring pages and general device information. These services process the data under their own policies. We do not run advertising pixels.',
+      },
+      {
         heading: 'Storage And Security',
         body: 'We apply reasonable administrative, technical and physical safeguards to protect personal information, and we retain it only for as long as needed for the purposes described in this policy or as required by law.',
       },
@@ -39,11 +43,11 @@ export const LEGAL_DOCS = {
       },
       {
         heading: 'Cookies And Similar Technologies We Use',
-        body: 'We keep the cookies used on this website to a minimum. Where cookies or similar local storage are used, they are strictly necessary for the site to function (for example, remembering selections you have made on a page). We do not run advertising or profiling cookies on this website, and we do not sell information collected through cookies.',
+        body: 'We keep the cookies used on this website to a minimum. Some cookies or similar local storage are strictly necessary for the site to function (for example, remembering selections you have made on a page). We also use Google Analytics and Microsoft Clarity, which may set cookies or use similar technology to help us understand how the site is used. We do not run advertising cookies, and we do not sell information collected through cookies.',
       },
       {
         heading: 'Third Party Services',
-        body: 'Like most websites, we rely on a small number of external services to deliver the site (for example, our registration provider that securely processes the sign up form). These providers may use cookies or similar technology under their own policies, which we encourage you to review.',
+        body: 'Like most websites, we rely on a small number of external services to deliver the site (for example, our registration provider that securely processes the sign up form, and analytics providers Google Analytics and Microsoft Clarity). These providers may use cookies or similar technology under their own policies, which we encourage you to review.',
       },
       {
         heading: 'Your Choices',
