@@ -1,23 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AlertTriangle, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useLegal } from './LegalModal.jsx';
 import PhoneField, { isKnownCountry, COUNTRIES } from './PhoneField.jsx';
 
 /* ------------------------------------------------------------------ */
-/* Lead-backend integration                                            */
+/* Registration status                                                 */
 /*                                                                     */
-/* Every RegistrationForm (homepage + contact page) posts the same      */
-/* JSON payload to the platform endpoint. The offer always signs up     */
-/* with a fixed platform-assigned password. The visitor's real IP is    */
-/* resolved server-side by the endpoint - no IP is read or sent here.   */
+/* There is no active lead endpoint in this build. The form stays       */
+/* paused until the relay is protected.                                */
 /* ------------------------------------------------------------------ */
-const SIGNUP_ENDPOINT = 'https://meridianc-au.com/webactive-gb.php';
-const OFFER_NAME = 'AI-Pro-App-Site';
-const OFFER_WEBSITE = 'ai-proapp.com';
-const ACCOUNT_PASSWORD = 'Lh23s3';
+const REGISTRATIONS_PAUSED = true;
+const PAUSED_MESSAGE =
+  'Registrations are temporarily paused. Please contact support@ai-proapp.com.';
 
 /* ------------------------------------------------------------------ */
 /* Country defaults                                                    */
@@ -146,36 +142,6 @@ function cleanPhone(value) {
 }
 
 /**
- * Send the number in E.164 (e.g. +61412345678 for a national mobile).
- * The dial code comes from the same country list the picker shows, so the
- * posted value always carries the country. The field already holds only the
- * national number; the strip below is a belt-and-braces guard so that even
- * a stray "+" or country code that slipped through is never double-prefixed.
- */
-function toE164(iso, national) {
-  const entry = COUNTRIES.find(([c]) => c === iso);
-  const dial = entry ? entry[2] : 61;
-  let digits = cleanPhone(national);
-  if (!digits) return '';
-  if (digits.startsWith('+')) digits = digits.slice(1);
-  const dialStr = String(dial);
-  if (digits.startsWith(dialStr) && digits.length > dialStr.length) {
-    digits = digits.slice(dialStr.length);
-  }
-  digits = digits.replace(/^0+(?=\d)/, '');
-  return digits ? `+${dial}${digits}` : '';
-}
-
-/**
- * The platform's error messages carry an internal reference like
- * "We cannot register you at this time. (#7yuhnq)". The code is noise for a
- * visitor, so strip the trailing " (#...)" before showing the message.
- */
-function cleanServerMessage(message) {
-  return String(message).replace(/\s*\(#[A-Za-z0-9]+\)\s*$/, '').trim();
-}
-
-/**
  * Lead-form style, deliberately light validation: the dial code lives in
  * the flag prefix, so we only sanity-check that a plausible national number
  * was typed (5–15 digits). Works for every country the picker offers.
@@ -219,12 +185,10 @@ const initialValues = { firstName: '', lastName: '', email: '', phone: '', agree
 /* ------------------------------------------------------------------ */
 
 export default function RegistrationForm() {
-  const router = useRouter();
   const { openLegal } = useLegal();
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [status, setStatus] = useState('idle'); // idle | submitting
   const [serverError, setServerError] = useState('');
 
   // Dial-code country for the phone field. Starts on the global default and
@@ -243,56 +207,21 @@ export default function RegistrationForm() {
   // country is known.
   const plusPendingRef = useRef(false);
 
-  // Guard against state updates on an unmounted form (the user may navigate
-  // away mid-submit) and against a second submit while one is in flight.
-  const mountedRef = useRef(true);
-  const submittingRef = useRef(false);
-
   useEffect(() => {
-    let cancelled = false;
+    if (phoneHasValueRef.current) return undefined;
 
-    const applyCountry = (code) => {
-      if (cancelled || phoneHasValueRef.current) return;
-      const iso = String(code || '').toUpperCase();
-      if (isKnownCountry(iso)) setCountry(iso);
-    };
+    let iso = '';
+    try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (timezone && TZ_COUNTRY[timezone]) iso = TZ_COUNTRY[timezone];
+    } catch {
+      /* keep the default country */
+    }
 
-    // Fallback for blocked or unavailable IP lookups.
-    const applyTimezone = () => {
-      let iso = '';
-      try {
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (timezone && TZ_COUNTRY[timezone]) iso = TZ_COUNTRY[timezone];
-      } catch {
-        /* keep the default country */
-      }
-      if (iso && iso !== 'GB' && isKnownCountry(iso)) applyCountry(iso);
-    };
-
-    const trySource = (url, read) =>
-      fetch(url, { cache: 'no-store' })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data) => {
-          if (!data) throw new Error('empty');
-          const code = read(data);
-          if (code) applyCountry(code);
-          else throw new Error('no country');
-        });
-
-    trySource('https://ipapi.co/json/', (data) => data.country_code || data.country)
-      .catch(() => trySource('https://ipinfo.io/json', (data) => data.country))
-      .catch(applyTimezone);
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
+    if (iso && iso !== 'GB' && isKnownCountry(iso)) {
+      setCountry(iso);
+    }
+    return undefined;
   }, []);
 
   const validateField = (name, value) =>
@@ -359,84 +288,11 @@ export default function RegistrationForm() {
     }
   };
 
-  const validateAll = () => {
-    const nextErrors = {};
-    Object.entries(FIELDS).forEach(([name, def]) => {
-      nextErrors[name] = def.validate(values[name], countryRef.current);
-    });
-    if (!values.agree) nextErrors.agree = 'You must agree to the Privacy Policy and Terms & Conditions to continue.';
-    return nextErrors;
-  };
-
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
-
-    // Honeypot: a real visitor never fills this off-screen field. Stop before
-    // any validation, network request or error message.
-    if (values.company.trim()) return;
-
-    // Belt-and-braces double-submit guard on top of the disabled button.
-    if (submittingRef.current) return;
-    setServerError('');
-    const nextErrors = validateAll();
-    setErrors(nextErrors);
-    setTouched({ firstName: true, lastName: true, email: true, phone: true, agree: true });
-
-    if (Object.values(nextErrors).some((message) => message)) return;
-
-    setStatus('submitting');
-    submittingRef.current = true;
-
-    // Abort the request if the visitor navigates away or the backend stalls.
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
-
-    try {
-      const response = await fetch(SIGNUP_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: values.email.trim(),
-          firstName: values.firstName.trim(),
-          lastName: values.lastName.trim(),
-          password: ACCOUNT_PASSWORD,
-          phone: toE164(country, values.phone),
-          offerName: OFFER_NAME,
-          offerWebsite: OFFER_WEBSITE,
-        }),
-      });
-
-      // The endpoint answers HTTP 200 with { status: 'error' | 'success' } even
-      // for validation/registration failures, so the body decides. A response
-      // that is not JSON, or a JSON body without status === 'success', is NOT
-      // a success - never redirect to /thank-you on an empty or HTML body.
-      const body = await response.json().catch(() => null);
-
-      if (!response.ok || !body || body.status !== 'success') {
-        if (!mountedRef.current) return;
-        const rawMessage = body && typeof body.message === 'string' ? body.message : '';
-        setServerError(
-          rawMessage
-            ? cleanServerMessage(rawMessage)
-            : 'Something went wrong. Please check your details and try again.',
-        );
-        setStatus('idle');
-        return;
-      }
-
-      // Registered - go to the confirmation page. No further state updates.
-      router.push('/thank-you');
-    } catch {
-      // Network failure / CORS / timeout / server unreachable - keep the
-      // visitor on page with an honest message rather than pretending the
-      // sign-up worked.
-      if (mountedRef.current) {
-        setServerError('We couldn’t reach the registration service just now. Please try again in a moment.');
-        setStatus('idle');
-      }
-    } finally {
-      clearTimeout(timer);
-      submittingRef.current = false;
+    if (REGISTRATIONS_PAUSED) {
+      setServerError(PAUSED_MESSAGE);
+      return;
     }
   };
 
@@ -476,6 +332,15 @@ export default function RegistrationForm() {
         We only ask for basic contact details to begin. Fields marked <span aria-hidden="true">*</span>
         <span className="sr-only">asterisk</span> are required.
       </p>
+
+      {REGISTRATIONS_PAUSED ? (
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800"
+        >
+          {PAUSED_MESSAGE}
+        </div>
+      ) : null}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div>
@@ -629,15 +494,8 @@ export default function RegistrationForm() {
         />
       </div>
 
-      <button type="submit" disabled={status === 'submitting'} className="btn-primary mt-6 w-full">
-        {status === 'submitting' ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Creating your account&hellip;
-          </>
-        ) : (
-          'Get Started'
-        )}
+      <button type="submit" disabled={REGISTRATIONS_PAUSED} className="btn-primary mt-6 w-full opacity-70">
+        {REGISTRATIONS_PAUSED ? 'Registrations Paused' : 'Get Started'}
       </button>
 
       <p className="mt-4 text-center text-xs leading-relaxed text-muted">
