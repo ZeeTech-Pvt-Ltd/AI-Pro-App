@@ -28,7 +28,9 @@ export default function PageCTA({
             </p>
             <div className="mt-8">
               <a
-                href="/#register"
+                href="https://vectorai360.com/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-8 py-4 text-base font-bold text-primary-deep shadow-glow transition hover:-translate-y-0.5 hover:bg-white"
               >
                 Get Started
