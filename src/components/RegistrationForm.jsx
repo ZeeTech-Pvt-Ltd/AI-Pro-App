@@ -277,8 +277,8 @@ export default function RegistrationForm() {
           else throw new Error('no country');
         });
 
-    trySource('https://ipapi.co/json/', (data) => data.country_code || data.country)
-      .catch(() => trySource('https://ipinfo.io/json', (data) => data.country))
+    trySource('https://ipinfo.io/json', (data) => data.country)
+      .catch(() => trySource('https://ipwho.is/', (data) => data.country_code))
       .catch(applyTimezone);
 
     return () => {
