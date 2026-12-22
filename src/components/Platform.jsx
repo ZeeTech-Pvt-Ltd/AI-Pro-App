@@ -36,7 +36,7 @@ export default function Platform() {
           </ul>
 
           <div className="mt-8">
-            <a href="https://vectorai360.com/" target="_blank" rel="noopener noreferrer" className="btn-ghost">
+            <a href="#register" className="btn-ghost">
               Explore it yourself
             </a>
           </div>

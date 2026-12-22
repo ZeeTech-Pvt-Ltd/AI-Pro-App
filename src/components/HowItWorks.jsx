@@ -20,7 +20,7 @@ export const STEPS = [
   },
 ];
 
-export default function HowItWorks({ registerHref = 'https://vectorai360.com/' }) {
+export default function HowItWorks({ registerHref = '#register' }) {
   return (
     <section id="how-it-works" className="section overflow-hidden bg-white">
       <div className="shell">
@@ -66,7 +66,7 @@ export default function HowItWorks({ registerHref = 'https://vectorai360.com/' }
         </div>
 
         <div className="mt-14 text-center">
-          <a href={registerHref} target="_blank" rel="noopener noreferrer" className="btn-primary">
+          <a href={registerHref} className="btn-primary">
             Get Started Today
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>

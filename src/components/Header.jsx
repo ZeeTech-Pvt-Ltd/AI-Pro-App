@@ -96,7 +96,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <a href="https://vectorai360.com/" target="_blank" rel="noopener noreferrer" className="btn-primary hidden !px-5 lg:inline-flex">
+          <a href="/#register" className="btn-primary hidden !px-5 lg:inline-flex">
             Get Started
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
@@ -138,7 +138,7 @@ export default function Header() {
               );
             })}
           </ul>
-          <a href="https://vectorai360.com/" target="_blank" rel="noopener noreferrer" onClick={closeMenu} className="btn-primary mt-5 w-full">
+          <a href="/#register" onClick={closeMenu} className="btn-primary mt-5 w-full">
             Get Started
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
